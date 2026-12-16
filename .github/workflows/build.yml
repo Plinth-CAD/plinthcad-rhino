@@ -42,7 +42,9 @@ jobs:
             nuget-${{ runner.os }}-
 
       - name: Build plugin
-        run: dotnet build src/PlinthRhino/PlinthRhino.csproj -c Release
+        run: |
+          dotnet build src/PlinthRhino/PlinthRhino.csproj -c Release
+          dotnet build src/PlinthRhino.Grasshopper/PlinthRhino.Grasshopper.csproj -c Release
 
       - name: Validate release contracts
         run: python -m unittest discover -s tests/release -p "test_*.py"

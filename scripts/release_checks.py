@@ -12,8 +12,9 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = 'PlinthForRhino'
-PROJECTS = ('PlinthRhino', 'PlinthRhino.Logic')
-REQUIRED_FILES = ('icon.png', 'manifest.yml', 'net8.0/PlinthRhino.rhp', 'net8.0/PlinthRhino.Logic.dll')
+PROJECTS = ('PlinthRhino', 'PlinthRhino.Logic', 'PlinthRhino.Grasshopper')
+REQUIRED_FILES = ('icon.png', 'manifest.yml', 'net8.0/PlinthRhino.rhp',
+                  'net8.0/PlinthRhino.Grasshopper.gha', 'net8.0/PlinthRhino.Logic.dll')
 SDK_FILES = {'rhinocommon.dll', 'grasshopper.dll', 'gh_io.dll'}
 VERSION_RE = re.compile(r'(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-alpha(\.[1-9]\d*)?)?')
 

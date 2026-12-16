@@ -12,13 +12,15 @@ VERSION="$(awk '/^version:/ { print $2; exit }' "$ROOT/manifest.yml")"
 python3 "$ROOT/scripts/release_checks.py" source-versions >/dev/null
 
 dotnet build "$ROOT/src/PlinthRhino/PlinthRhino.csproj" -c Release
+dotnet build "$ROOT/src/PlinthRhino.Grasshopper/PlinthRhino.Grasshopper.csproj" -c Release
 
 STAGE="$(mktemp -d)/plinth-yak"
 mkdir -p "$STAGE/net8.0"
 OUT="$ROOT/src/PlinthRhino/bin/Release/net8.0"
-for f in PlinthRhino.rhp PlinthRhino.Logic.dll; do
-  [[ -f "$OUT/$f" ]] || { echo "Required build output missing: $OUT/$f" >&2; exit 1; }
-  cp "$OUT/$f" "$STAGE/net8.0/"
+GH_OUT="$ROOT/src/PlinthRhino.Grasshopper/bin/Release/net8.0"
+for f in "$OUT/PlinthRhino.rhp" "$OUT/PlinthRhino.Logic.dll" "$GH_OUT/PlinthRhino.Grasshopper.gha"; do
+  [[ -f "$f" ]] || { echo "Required build output missing: $f" >&2; exit 1; }
+  cp "$f" "$STAGE/net8.0/"
 done
 cp "$ROOT/manifest.yml" "$ROOT/icon.png" "$STAGE/"
 

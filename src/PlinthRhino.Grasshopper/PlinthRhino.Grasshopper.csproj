@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>PlinthRhino.Grasshopper</RootNamespace>
+    <AssemblyName>PlinthRhino.Grasshopper</AssemblyName>
+    <TargetExt>.gha</TargetExt>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Version>0.1.0-alpha</Version>
+    <AssemblyVersion>0.1.0.0</AssemblyVersion>
+    <FileVersion>0.1.0.0</FileVersion>
+    <Authors>Plinth CAD contributors</Authors>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The NuGet net7 asset injects WindowsDesktop even off Windows: download the pinned SDK and reference its compile assemblies. Rhino supplies them at run time. -->
+    <PackageDownload Include="Grasshopper" Version="[8.21.25188.17001]" />
+    <PackageReference Include="RhinoCommon" Version="8.21.25188.17001" ExcludeAssets="runtime" />
+    <Reference Include="Grasshopper" HintPath="$(NuGetPackageRoot)grasshopper/8.21.25188.17001/lib/net7.0/Grasshopper.dll" Private="false" />
+    <Reference Include="GH_IO" HintPath="$(NuGetPackageRoot)grasshopper/8.21.25188.17001/lib/net7.0/GH_IO.dll" Private="false" />
+    <Compile Include="..\Shared\PlinthSend.cs" />
+    <ProjectReference Include="..\PlinthRhino.Logic\PlinthRhino.Logic.csproj" />
+  </ItemGroup>
+</Project>

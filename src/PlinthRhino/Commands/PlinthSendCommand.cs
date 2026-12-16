@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Rhino;
 using Rhino.Commands;
 using Rhino.DocObjects;
@@ -32,27 +31,11 @@ public class PlinthSendCommand : Command
                 ShowMessageButton.OKCancel, ShowMessageIcon.Question);
             if (ok != ShowMessageResult.OK) return Result.Cancel;
 
-            var task = Task.Run(() => Send(origin, temp, name));
+            var task = Task.Run(() => PlinthSend.RunAsync(origin, temp, name, RhinoApp.Version.ToString(2), PlinthSend.OpenInBrowser, new Progress<string>(step => RhinoApp.WriteLine($"Plinth: {step}..."))));
             while (!task.IsCompleted) { RhinoApp.Wait(); Thread.Sleep(30); }
             return Report(task);
         }
         finally { try { File.Delete(temp); } catch (IOException) { /* temp file; the OS cleans it up */ } }
-    }
-
-    static async Task<Uri> Send(Uri origin, string file, string name)
-    {
-        using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(30) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd(PlinthInfo.UserAgent(
-            typeof(PlinthSendCommand).Assembly.GetName().Version?.ToString(3) ?? "0", RhinoApp.Version.ToString(2)));
-        var token = await new PlinthSignIn(http, origin).GetTokenAsync(Open, TimeSpan.FromMinutes(3), CancellationToken.None);
-        var progress = new Progress<string>(step => RhinoApp.WriteLine($"Plinth: {step}..."));
-        return await new PlinthClient(http, origin).SendAsync(file, name, token, progress, CancellationToken.None);
-    }
-
-    static Task Open(Uri url)
-    {
-        Process.Start(new ProcessStartInfo(url.ToString()) { UseShellExecute = true });
-        return Task.CompletedTask;
     }
 
     static Result Report(Task<Uri> task)
@@ -60,7 +43,7 @@ public class PlinthSendCommand : Command
         if (task.IsCompletedSuccessfully)
         {
             RhinoApp.WriteLine($"Plinth: opened {task.Result}");
-            Open(task.Result).GetAwaiter().GetResult();
+            PlinthSend.OpenInBrowser(task.Result).GetAwaiter().GetResult();
             return Result.Success;
         }
         var error = task.Exception?.GetBaseException();

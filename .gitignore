@@ -1,0 +1,10 @@
+bin/
+obj/
+dist/
+*.user
+.vs/
+.idea/
+*.yak
+.DS_Store
+tests/**/coverage/
+__pycache__/

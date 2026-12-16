@@ -1,0 +1,118 @@
+name: Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag matching manifest.yml; e.g. v0.7.3 (dispatch on main)"
+        required: true
+        type: string
+
+concurrency:
+  group: publish-yak
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Validate tag input
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$INPUT_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-alpha(\.[1-9][0-9]*)?)?$ ]]; then
+            echo "Expected a stable release tag or a supported alpha tag." >&2
+            exit 1
+          fi
+
+      - name: Checkout tag
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+
+      - name: Validate release version and source
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          python3 scripts/release_checks.py metadata "$INPUT_TAG" "$GITHUB_REF" > "$RUNNER_TEMP/release.json"
+          jq -r 'to_entries[] | "\(.key)=\(.value)"' "$RUNNER_TEMP/release.json" >> "$GITHUB_ENV"
+          BRANCH="$(jq -r .BUILD_BRANCH "$RUNNER_TEMP/release.json")"
+          test "$(git cat-file -t "refs/tags/$INPUT_TAG")" = tag
+          SHA="$(git rev-parse HEAD)"
+          test "$SHA" = "$(git rev-parse "refs/tags/$INPUT_TAG^{commit}")"
+          git merge-base --is-ancestor "$SHA" "origin/$BRANCH"
+          echo "SHA=$SHA" >> "$GITHUB_ENV"
+
+      - name: Download yak package from successful Build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          rm -rf dist
+          mkdir -p dist
+          bash scripts/ci-download-build-artifact.sh "$SHA" dist "$BUILD_BRANCH"
+          PKG="dist/PlinthForRhino-${VERSION}.yak"
+          bash scripts/verify-yak-package.sh "$PKG" "$VERSION"
+
+      - name: Download Yak CLI
+        id: yak
+        run: |
+          set -euo pipefail
+          YAK_PATH="$(bash scripts/ci-download-yak.sh)"
+          echo "path=${YAK_PATH}" >> "$GITHUB_OUTPUT"
+
+      - name: Reject duplicate Yak version
+        env:
+          YAK: ${{ steps.yak.outputs.path }}
+          YAK_TOKEN: ${{ secrets.YAK_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${YAK_TOKEN:-}" ]]; then
+            echo "YAK_TOKEN secret is missing. Add it as a production environment secret only." >&2
+            exit 1
+          fi
+          python3 scripts/release_checks.py registry "$YAK" "$VERSION"
+
+      - name: Push to Yak Package Manager
+        env:
+          YAK: ${{ steps.yak.outputs.path }}
+          YAK_TOKEN: ${{ secrets.YAK_TOKEN }}
+        run: |
+          set -euo pipefail
+          PKG="dist/PlinthForRhino-${VERSION}.yak"
+          test -f "$PKG"
+          if ! "$YAK" push "$PKG"; then
+            echo "FAILED PUBLISH: yak push failed for $PKG." >&2
+            exit 1
+          fi
+          echo "Pushed PlinthForRhino ${VERSION} (universal) to yak.rhino3d.com"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@72f2c25fcb47643c292f7107632f7a47c1df5cd8 # v2.3.2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: Plinth for Rhino ${{ env.VERSION }}
+          files: |
+            dist/PlinthForRhino-${{ env.VERSION }}.yak
+          prerelease: ${{ env.PRERELEASE == 'true' }}
+          make_latest: ${{ env.MAKE_LATEST }}
+          fail_on_unmatched_files: true
+          generate_release_notes: true
+          body: |
+            ## Plinth for Rhino and Grasshopper ${{ env.VERSION }}
+
+            Universal package (`PlinthForRhino-${{ env.VERSION }}.yak`) for Rhino 8 on macOS and Windows.
+
+            ${{ env.PRERELEASE == 'true' && '**Prerelease for testing.** Not for production use yet.' || 'Stable release.' }}
+
+            In Rhino, run `PackageManager`, search **PlinthForRhino**, install, and restart Rhino. For alpha versions, enable **Include pre-releases**.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

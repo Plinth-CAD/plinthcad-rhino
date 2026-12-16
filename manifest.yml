@@ -1,0 +1,13 @@
+name: PlinthForRhino
+version: 0.1.0-alpha
+authors:
+  - Plinth CAD
+description: >
+  Send your Rhino model to Plinth. Works alongside MCP4Rhino.
+url: https://github.com/Plinth-CAD/plinthcad-rhino
+icon: icon.png
+keywords:
+  - plinth
+  - cad
+  - send
+  - rhino

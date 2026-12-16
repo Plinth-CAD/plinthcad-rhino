@@ -4,13 +4,14 @@
 
 Send your Rhino model to Plinth and keep working there. Open source, MIT licensed.
 
-> **Status: pre-alpha scaffold (0.1.0-alpha).** The package builds and installs, but it does not send anything yet. The `PlinthSend` command and a Grasshopper Send component are next.
+> **Status: pre-alpha (0.1.0-alpha).** `PlinthSend` is implemented and tested against a local Plinth stack; it has not yet been run inside Rhino on Windows or macOS. The Grasshopper Send component is next.
 
-## Planned
+## What it does
 
 - `PlinthSend`: export the selected objects, show exactly what will leave your machine, sign in to Plinth, and open the result in your browser.
-- A Grasshopper component that does the same from a definition.
-- Plinth sign-in is run at the time you use it. No credential is stored in the package. The plugin has no telemetry.
+- Coming: a Grasshopper component that does the same from a definition.
+- Sign-in happens in your browser each time you send (OAuth with PKCE). The token stays in memory and is never written to disk; no credential is stored in the package. The plugin has no telemetry.
+- Set `PLINTH_URL` to point at another Plinth server (https, or http on this machine) for testing.
 
 ## Works with MCP4Rhino
 
